@@ -26,7 +26,7 @@ class MistPredictor:
 
     def __init__(
         self, backend: FingerprintPredictor, fingerprint_size: int = ECFP4_FP_SIZE
-    ):
+    ) -> None:
         self._backend = backend
         self._fingerprint_size = fingerprint_size
 

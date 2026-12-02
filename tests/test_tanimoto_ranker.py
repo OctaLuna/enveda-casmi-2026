@@ -1,9 +1,14 @@
 """Unit tests for soft Tanimoto similarity and candidate ranking (SPEC-003)."""
 
+import logging
+
 import numpy as np
 import pytest
+from rdkit import Chem
 
+from src.data import splitter
 from src.data.candidate_db import CandidateRecord
+from src.models.fingerprints import tanimoto_ranker
 from src.models.fingerprints.tanimoto_ranker import (
     ecfp4_fingerprint,
     rank_candidates,
@@ -133,3 +138,31 @@ def test_rank_candidates_skips_unparseable_smiles():
 def test_rank_candidates_rejects_non_positive_k(bad_k):
     with pytest.raises(ValueError):
         rank_candidates(np.zeros(2048), [], k=bad_k)
+
+
+def test_rank_candidates_rejects_wrong_fingerprint_dimension():
+    with pytest.raises(ValueError):
+        rank_candidates(np.zeros(1024), [_record(ETHANOL, "KEYAAAAAAAAAAA")])
+
+
+def test_rank_candidates_default_k_is_25():
+    predicted = ecfp4_fingerprint(ETHANOL).astype(float)
+    candidates = [_record(ETHANOL, f"KEY{i:011d}") for i in range(30)]
+
+    assert len(rank_candidates(predicted, candidates)) == 25
+
+
+def test_rank_candidates_logs_warning_for_unparseable_smiles(caplog):
+    with caplog.at_level(logging.WARNING):
+        rank_candidates(np.zeros(2048), [_record("not_a_smiles(((", "BADKEY14BADKEY")])
+
+    assert "unparseable" in caplog.text
+
+
+def test_ecfp4_fingerprint_matches_splitter_ecfp4():
+    expected = splitter._ecfp4_generator().GetFingerprintAsNumPy(
+        Chem.MolFromSmiles(CAFFEINE)
+    )
+    np.testing.assert_array_equal(ecfp4_fingerprint(CAFFEINE), expected)
+    assert tanimoto_ranker.ECFP4_RADIUS == splitter.ECFP4_RADIUS
+    assert tanimoto_ranker.ECFP4_FP_SIZE == splitter.ECFP4_FP_SIZE

@@ -16,12 +16,10 @@ from typing import Any
 import numpy as np
 
 from src.data.candidate_db import CandidateRecord
+from src.data.splitter import ECFP4_FP_SIZE, ECFP4_RADIUS
 from src.models.interfaces import CandidatePrediction
 
 logger = logging.getLogger(__name__)
-
-ECFP4_RADIUS = 2
-ECFP4_FP_SIZE = 2048
 
 
 @lru_cache(maxsize=1)
